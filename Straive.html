@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Straive 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #0d0f14; --bg2: #13161d; --bg3: #1a1e28;
+    --border: rgba(255,255,255,0.07); --text: #e8eaf0; --muted: #7a7f94; --dim: #3d4259;
+    --green: #22c87a; --green-dim: rgba(34,200,122,0.12);
+    --amber: #f5a623; --amber-dim: rgba(245,166,35,0.12);
+    --red: #ff5263; --red-dim: rgba(255,82,99,0.12);
+    --purple: #a78bfa; --purple-dim: rgba(167,139,250,0.12);
+    --blue: #60a5fa; --blue-dim: rgba(96,165,250,0.12);
+    --accent: #22c87a;
+    --font: 'DM Sans', sans-serif; --mono: 'DM Mono', monospace;
+    --radius: 12px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 14px; line-height: 1.5; min-height: 100vh; }
+
+
+  header { background: var(--bg2); border-bottom: 1px solid var(--border); padding: 0 2rem; height: 56px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-icon { width: 28px; height: 28px; background: var(--green); border-radius: 6px; display: flex; align-items: center; justify-content: center; }
+  .logo-icon svg { width: 16px; height: 16px; stroke: #000; fill: none; stroke-width: 2; }
+  .logo-text { font-size: 15px; font-weight: 600; letter-spacing: -0.02em; }
+  .logo-sub { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+  #last-updated { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  #status-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--green); margin-right: 6px; box-shadow: 0 0 8px var(--green); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  .auto-refresh-wrap { display: flex; align-items: center; gap: 8px; margin-right: 1rem; }
+  .auto-refresh-label { font-size: 12px; color: var(--muted); }
+  .switch { position: relative; display: inline-block; width: 34px; height: 20px; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--bg3); transition: .4s; border-radius: 34px; border: 1px solid var(--border); }
+  .slider:before { position: absolute; content: ""; height: 14px; width: 14px; left: 2px; bottom: 2px; background-color: var(--muted); transition: .4s; border-radius: 50%; }
+  input:checked + .slider { background-color: var(--green-dim); border-color: var(--green); }
+  input:checked + .slider:before { transform: translateX(14px); background-color: var(--green); }
+  .btn { background: var(--accent); color: #000; font-weight: 600; font-size: 12px; padding: 0.4rem 0.9rem; border: none; border-radius: 6px; cursor: pointer; font-family: var(--font); white-space: nowrap; transition: opacity 0.2s; }
+  .btn:hover { opacity: 0.85; }
+  .btn-outline { background: transparent; border: 1px solid var(--accent); color: var(--accent); }
+  .btn-outline:hover { background: var(--green-dim); }
+
+ 
+  #dashboard { display: none; padding: 1.5rem 2rem; }
+
+ 
+  .clickable { cursor: pointer; transition: transform 0.2s, background 0.2s; padding: 2px; border-radius: 4px; }
+  .clickable:hover { transform: translateX(4px); background: rgba(255,255,255,0.05); }
+
+  .kpi-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 1.5rem; }
+  .kpi { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.1rem 1.25rem; position: relative; overflow: hidden; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s; }
+  .kpi:hover { transform: translateY(-4px); box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+  .kpi.green:hover { border-color: var(--green); } .kpi.amber:hover { border-color: var(--amber); } .kpi.red:hover { border-color: var(--red); } .kpi.purple:hover { border-color: var(--purple); }
+  .kpi::before { content:''; position:absolute; top:0;left:0;right:0;height:2px; }
+  .kpi.green::before { background: var(--green); } .kpi.amber::before { background: var(--amber); } .kpi.red::before { background: var(--red); } .kpi.purple::before { background: var(--purple); } .kpi.blue::before { background: var(--blue); }
+  .kpi-label { font-size: 11px; color: var(--muted); font-family: var(--mono); letter-spacing: 0.04em; margin-bottom: 6px; }
+  .kpi-value { font-size: 28px; font-weight: 600; letter-spacing: -0.03em; }
+  .kpi-value.green { color: var(--green); } .kpi-value.amber { color: var(--amber); } .kpi-value.red { color: var(--red); } .kpi-value.purple { color: var(--purple); } .kpi-value.blue { color: var(--blue); }
+  .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  .grid-2 { display: grid; grid-template-columns: 1.3fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+  
+  .card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; }
+  .card-title { font-size: 12px; font-weight: 500; color: var(--muted); font-family: var(--mono); letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 1rem; }
+  .chart-wrap { position: relative; cursor: pointer; } 
+
+  .hbar { margin-bottom: 7px; display: flex; align-items: center; gap: 8px; }
+  .hbar-lbl { font-size: 11px; color: var(--text); width: 80px; text-align: right; flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500;}
+  .hbar-lbl.wide { width: 110px; }
+  .hbar-track { flex: 1; height: 13px; background: var(--bg3); border-radius: 99px; overflow: hidden; display: flex; }
+  .hbar-fill { height: 100%; border-radius: 99px; transition: width 0.8s cubic-bezier(0.4,0,0.2,1); }
+  .hbar-n { width: 28px; font-family: var(--mono); font-size: 11px; color: var(--muted); text-align: right; }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); }
+  .legend-dot { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+  
+  .badge { display: inline-block; font-size: 10px; font-family: var(--mono); padding: 3px 10px; border-radius: 99px; font-weight: 600; cursor: pointer; transition: transform 0.2s; border: 1px solid transparent; }
+  .badge:hover { transform: scale(1.05); }
+  .badge.green { background: var(--green-dim); color: var(--green); border-color: var(--green); }
+  .badge.amber { background: var(--amber-dim); color: var(--amber); border-color: var(--amber); }
+  .badge.red { background: var(--red-dim); color: var(--red); border-color: var(--red); }
+  
+  .sw-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 1.5rem; }
+
+  #loading { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: calc(100vh - 56px); color: var(--muted); flex-direction: column; text-align: center; }
+  .spinner { width: 32px; height: 32px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .section-sep { font-size: 11px; font-family: var(--mono); color: var(--dim); text-transform: uppercase; letter-spacing: 0.08em; margin: 1.5rem 0 0.75rem; display: flex; align-items: center; gap: 10px; }
+  .section-sep::after { content:''; flex:1; height:1px; background: var(--border); }
+
+  ::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-track { background: transparent; } ::-webkit-scrollbar-thumb { background: var(--dim); border-radius: 3px; }
+
+
+  #modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); z-index: 998; backdrop-filter: blur(4px); }
+  #detail-modal {
+    display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    background: var(--bg2); border: 1px solid var(--dim); border-radius: var(--radius);
+    width: 90%; max-width: 800px; max-height: 85vh; z-index: 999;
+    flex-direction: column; box-shadow: 0 20px 40px rgba(0,0,0,0.8);
+  }
+  .modal-header { padding: 1.2rem 1.5rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.2); }
+  .modal-header h3 { margin: 0; font-size: 15px; color: #fff; font-weight: 500; }
+  .header-actions { display: flex; gap: 12px; align-items: center; }
+  .close-btn { background: none; border: none; color: var(--muted); font-size: 26px; line-height: 1; cursor: pointer; transition: color 0.2s; padding: 0 5px; }
+  .close-btn:hover { color: var(--red); }
+  .modal-body { padding: 0 1.5rem 1.5rem 1.5rem; overflow-y: auto; flex: 1; }
+  
+  table.dt-table { width:100%; border-collapse: collapse; text-align: left; margin-top: 15px; }
+  table.dt-table th { padding: 10px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 11px; text-transform: uppercase; font-weight: 600; }
+  table.dt-table td { padding: 12px 10px; font-size: 13px; border-bottom: 1px solid rgba(255,255,255,0.03); }
+  
+  @media (max-width: 1100px) { .kpi-row { grid-template-columns: repeat(3,1fr); } }
+  @media (max-width: 700px) { .kpi-row { grid-template-columns: 1fr 1fr; } .grid-2,.grid-3 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>
+    <div><div class="logo-text">Straive</div><div class="logo-sub">SUMMARY Analytics</div></div>
+  </div>
+  <div style="display:flex;align-items:center;">
+    <div class="auto-refresh-wrap">
+      <span class="auto-refresh-label">Auto Refresh (5m)</span>
+      <label class="switch"><input type="checkbox" id="auto-refresh-toggle" onchange="toggleAutoRefresh()"><span class="slider"></span></label>
+    </div>
+    <span id="last-updated" style="margin-right: 1rem;"></span>
+    <button class="btn" onclick="fetchData(false)">↻ Refresh</button>
+  </div>
+</header>
+
+<div id="loading"><div class="spinner"></div><span style="font-family:var(--mono);font-size:13px">Đang đồng bộ dữ liệu SUMMARY...</span></div>
+
+<div id="dashboard">
+  <div class="kpi-row">
+    <div class="kpi green" onclick="showDetails('All')"><div class="kpi-label">TỔNG THIẾT BỊ</div><div class="kpi-value green" id="k-total">—</div><div class="kpi-sub">Click xem tất cả</div></div>
+    <div class="kpi green" onclick="showDetails('Status', 'Active')"><div class="kpi-label">ACTIVE</div><div class="kpi-value green" id="k-active">—</div><div class="kpi-sub" id="k-active-pct">—</div></div>
+    <div class="kpi amber" onclick="showDetails('Status', 'Pending')"><div class="kpi-label">PENDING</div><div class="kpi-value amber" id="k-pending">—</div><div class="kpi-sub">Chờ xử lý</div></div>
+    <div class="kpi purple" onclick="showDetails('Status', 'NoDomain')"><div class="kpi-label">NO DOMAIN</div><div class="kpi-value purple" id="k-nodomain">—</div><div class="kpi-sub">Mất domain</div></div>
+    <div class="kpi red" onclick="showDetails('Status', 'Broken')"><div class="kpi-label">BROKEN</div><div class="kpi-value red" id="k-broken">—</div><div class="kpi-sub">Hỏng hóc</div></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Model & Trạng thái</div>
+      <div class="legend"><div class="legend-item"><span class="legend-dot" style="background:var(--green)"></span>Active</div><div class="legend-item"><span class="legend-dot" style="background:var(--amber)"></span>Pending</div><div class="legend-item"><span class="legend-dot" style="background:var(--red)"></span>Broken/NoDomain</div></div>
+      <div id="model-bars"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Dự án / Project</div>
+      <div class="chart-wrap" style="height:250px"><canvas id="proj-chart">—</canvas></div>
+    </div>
+  </div>
+
+  <div class="grid-3">
+    <div class="card"><div class="card-title">CPU </div><div class="chart-wrap" style="height:150px"><canvas id="cpu-chart">—</canvas></div><div class="legend" id="cpu-legend" style="margin-top:10px"></div></div>
+    <div class="card"><div class="card-title">RAM </div><div class="chart-wrap" style="height:150px"><canvas id="ram-chart">—</canvas></div><div class="legend" id="ram-legend" style="margin-top:10px"></div></div>
+    <div class="card"><div class="card-title">Ổ cứng </div><div class="chart-wrap" style="height:150px"><canvas id="disk-chart">—</canvas></div><div class="legend" id="disk-legend" style="margin-top:10px"></div></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Tuổi thiết bị </div>
+      <div class="chart-wrap" style="height:180px"><canvas id="age-chart">—</canvas></div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <span class="badge green" onclick="showDetails('AgeRange', 'new')">≤4 năm: <span id="age-new">—</span></span>
+        <span class="badge amber" onclick="showDetails('AgeRange', 'mid')">5–9 năm: <span id="age-mid">—</span></span>
+        <span class="badge red" onclick="showDetails('AgeRange', 'old')">≥10 năm: <span id="age-old">—</span></span>
+      </div>
+    </div>
+    <div class="card"><div class="card-title">Tuổi trung bình theo model</div><div id="age-model-bars"></div></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card"><div class="card-title">HDD / SSD theo model</div><div class="chart-wrap" style="height:220px"><canvas id="hdd-model-chart">—</canvas></div></div>
+    <div class="card"><div class="card-title">Monitor 1</div><div class="legend" id="mon-legend"></div><div class="chart-wrap" style="height:170px"><canvas id="mon-chart">—</canvas></div></div>
+  </div>
+
+  <div class="section-sep">Mạng & Kết nối</div>
+  <div class="card" style="margin-bottom:1.5rem"><div class="card-title">Phân bố thiết bị theo Switch</div><div class="sw-grid" id="switch-bars"></div></div>
+</div>
+
+<!-- MODAL BẢNG DANH SÁCH -->
+<div id="modal-overlay" onclick="closeModal()"></div>
+<div id="detail-modal">
+  <div class="modal-header">
+    <h3 id="modal-title">Danh sách thiết bị</h3>
+    <div class="header-actions">
+      <!-- NÚT XUẤT EXCEL -->
+      <button class="btn btn-outline" onclick="exportExcel()">📥 Xuất Excel (CSV)</button>
+      <button class="close-btn" onclick="closeModal()">×</button>
+    </div>
+  </div>
+  <div class="modal-body" id="modal-table-container"></div>
+</div>
+
+<script>
+
+const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vR1P9uE2hp8CMYB9KR6E_R6AM5Hbga2i3PjBOs4dCD2PXwpN6P6dl4WVtwxqEd_fQ5cBSkHVf9C3lXI/pub?gid=0&single=true&output=csv';
+const charts = {};
+const COLORS = { green: '#22c87a', amber: '#f5a623', red: '#ff5263', purple: '#a78bfa', blue: '#60a5fa', teal: '#2dd4bf', orange: '#fb923c' };
+const PIE_PALETTE = Object.values(COLORS);
+const gc = 'rgba(255,255,255,0.05)'; const tc = '#7a7f94';
+
+let autoRefreshInterval = null; let wakeLock = null;
+window.allDevices = []; // Lưu trữ Master Data cho Modal
+window.currentFilteredData = []; // Lưu trữ danh sách đang hiển thị để Xuất Excel
+
+async function requestWakeLock() { try { if ('wakeLock' in navigator) { wakeLock = await navigator.wakeLock.request('screen'); } } catch (err) {} }
+document.addEventListener('visibilitychange', async () => { if (wakeLock !== null && document.visibilityState === 'visible') await requestWakeLock(); });
+
+function makeDonut(id, labels, data, colors, filterKey) {
+  if (charts[id]) charts[id].destroy();
+  charts[id] = new Chart(document.getElementById(id), { 
+    type: 'doughnut', 
+    data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 0 }] }, 
+    options: { 
+      responsive: true, maintainAspectRatio: false, cutout: '65%', plugins: { legend: { display: false } },
+      onHover: (e, el) => { e.native.target.style.cursor = el[0] ? 'pointer' : 'default'; },
+      onClick: (e, elements, chart) => { if(elements.length > 0 && filterKey) showDetails(filterKey, chart.data.labels[elements[0].index]); }
+    } 
+  });
+}
+
+function makeLegend(elId, labels, data, colors) {
+  const el = document.getElementById(elId); const total = data.reduce((a,b)=>a+b,0);
+  el.innerHTML = labels.map((l,i) => `<div class="legend-item"><span class="legend-dot" style="background:${colors[i]}"></span>${l} <span style="color:var(--text);font-family:var(--mono)">${data[i]}</span></div>`).join('');
+}
+
+function makeHBars(containerId, rows, maxVal, fillColor, lblWidth, filterKey) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = rows.map(([label, active, pending, broken]) => {
+    const total = active + pending + broken; if (total === 0) return '';
+    const max = maxVal || total; const aW = Math.round(active/max*100), pW = Math.round(pending/max*100), bW = Math.round(broken/max*100);
+    const clickAction = filterKey ? `onclick="showDetails('${filterKey}', '${label.replace(/'/g,"\\'")}')"` : '';
+    
+    if (fillColor) return `<div class="hbar clickable" ${clickAction}><span class="hbar-lbl ${lblWidth||''}">${label}</span><div class="hbar-track"><div class="hbar-fill" style="width:${aW}%;background:${fillColor}"></div></div><span class="hbar-n">${active}</span></div>`;
+    return `<div class="hbar clickable" ${clickAction}><span class="hbar-lbl ${lblWidth||''}">${label}</span><div class="hbar-track"><div class="hbar-fill" style="width:${aW}%;background:var(--green)"></div><div class="hbar-fill" style="width:${pW}%;background:var(--amber)"></div><div class="hbar-fill" style="width:${bW}%;background:var(--red)"></div></div><span class="hbar-n">${total}</span></div>`;
+  }).join('');
+}
+
+function makeBarChart(id, labels, datasets, opts, filterKey) {
+  if (charts[id]) charts[id].destroy();
+  charts[id] = new Chart(document.getElementById(id), { 
+    type: 'bar', data: { labels, datasets }, 
+    options: Object.assign({ 
+      responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, 
+      scales: { x: { grid: { color: gc }, ticks: { color: tc, font: { size: 10 } } }, y: { grid: { color: gc }, ticks: { color: tc, font: { size: 10 } } } },
+      onHover: (e, el) => { e.native.target.style.cursor = el[0] ? 'pointer' : 'default'; },
+      onClick: (e, elements, chart) => { if(elements.length > 0 && filterKey) showDetails(filterKey, chart.data.labels[elements[0].index]); }
+    }, opts || {}) 
+  });
+}
+
+
+function showDetails(key, val) {
+  if (!window.allDevices || window.allDevices.length === 0) return;
+  
+  let filtered = window.allDevices;
+  let titleStr = ''; let colorVar = 'blue';
+
+  // Logic lọc dữ liệu
+  if (key === 'All') { titleStr = 'Tất cả thiết bị'; }
+  else if (key === 'Status') { 
+    filtered = window.allDevices.filter(d => d.status.toLowerCase() === val.toLowerCase()); titleStr = `Trạng thái: ${val}`; 
+    if(val==='Active') colorVar='green'; else if(val==='Pending') colorVar='amber'; else if(val==='Broken') colorVar='red'; else colorVar='purple';
+  }
+  else if (key === 'Model') {
+    filtered = window.allDevices.filter(d => {
+      let safeName = d.model.replace('Dell OptiPlex ','OptiPlex ').replace('Dell OptiPlex ','Dell ').replace('HP EliteDesk ','HP ').replace('HP Compaq Elite ','HP ').replace('HP EliteDesk 800 G1 SFF','HP 800');
+      return d.model === val || safeName === val || d.model.includes(val);
+    });
+    titleStr = `Model: ${val}`; 
+  }
+  else if (key === 'Project') { filtered = window.allDevices.filter(d => d.project === val); titleStr = `Dự án: ${val}`; }
+  else if (key === 'CPU') { filtered = window.allDevices.filter(d => d.cpu === val); titleStr = `CPU: ${val}`; }
+  else if (key === 'RAM') { filtered = window.allDevices.filter(d => d.ram === val); titleStr = `RAM: ${val}`; }
+  else if (key === 'Disk') { filtered = window.allDevices.filter(d => d.disk === val); titleStr = `Ổ cứng: ${val}`; }
+  else if (key === 'Age') { filtered = window.allDevices.filter(d => d.age == parseInt(val)); titleStr = `Tuổi: ${val}`; }
+  else if (key === 'AgeRange') {
+    if(val==='new') { filtered = window.allDevices.filter(d => d.age <= 4); titleStr = 'Tuổi ≤ 4 năm'; colorVar='green'; }
+    else if(val==='mid') { filtered = window.allDevices.filter(d => d.age >= 5 && d.age <= 9); titleStr = 'Tuổi 5-9 năm'; colorVar='amber'; }
+    else if(val==='old') { filtered = window.allDevices.filter(d => d.age >= 10); titleStr = 'Tuổi ≥ 10 năm'; colorVar='red'; }
+  }
+  else if (key === 'Monitor') { filtered = window.allDevices.filter(d => d.monitor === val); titleStr = `Màn hình: ${val}`; }
+  else if (key === 'Switch') { filtered = window.allDevices.filter(d => d.switch === val); titleStr = `Switch: ${val}`; }
+
+  window.currentFilteredData = filtered;
+
+  const tableHTML = `
+    <table class="dt-table">
+      <thead>
+        <tr><th style="padding-left:0">Hostname</th><th>Thông tin</th><th>Cấu hình</th><th>Trạng thái</th><th style="text-align:right">Switch</th></tr>
+      </thead>
+      <tbody>
+        ${filtered.length === 0 ? `<tr><td colspan="5" style="padding: 30px; text-align: center;">Không có thiết bị phù hợp</td></tr>` : ''}
+        ${filtered.map(d => {
+          let stColor = '#7a7f94';
+          if(d.status==='Active') stColor='var(--green)'; else if(d.status==='Pending') stColor='var(--amber)'; else if(d.status==='Broken') stColor='var(--red)';
+          return `
+          <tr>
+            <td style="padding-left:0; font-family:var(--mono); color:var(--${colorVar}); font-weight:600;">${d.hostname}</td>
+            <td><div style="font-weight:500;">${d.model}</div><div style="font-size:11px;color:var(--muted)">Dự án: ${d.project} | Tuổi: ${d.age}y</div></td>
+            <td><div style="color:#fff">CPU: ${d.cpu}</div><div style="font-size:11px;color:var(--muted)">RAM: ${d.ram} | Disk: ${d.disk}</div></td>
+            <td><span style="display:inline-block; padding:2px 8px; border-radius:4px; font-size:11px; background:rgba(255,255,255,0.05); color:${stColor}; font-weight:500">${d.status}</span></td>
+            <td style="font-family:var(--mono); text-align:right; color:#fff">${d.switch}</td>
+          </tr>
+        `}).join('')}
+      </tbody>
+    </table>
+  `;
+  
+  document.getElementById('modal-title').innerHTML = `Danh sách Lọc: <span style="color: var(--${colorVar}); font-weight:bold;">${titleStr}</span> (${filtered.length})`;
+  document.getElementById('modal-table-container').innerHTML = tableHTML;
+  document.getElementById('modal-overlay').style.display = 'block';
+  document.getElementById('detail-modal').style.display = 'flex';
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').style.display = 'none';
+  document.getElementById('detail-modal').style.display = 'none';
+}
+
+function exportExcel() {
+  if (!window.currentFilteredData || window.currentFilteredData.length === 0) {
+    alert("Không có dữ liệu để xuất!");
+    return;
+  }
+
+  // Tiêu đề cột
+  const headers = ['Hostname', 'Trạng thái', 'Dự án', 'Model', 'Tuổi (năm)', 'CPU', 'RAM', 'Ổ cứng', 'Switch', 'Monitor 1'];
+  
+  // Nối dữ liệu từng dòng
+  const rows = window.currentFilteredData.map(d => [
+    d.hostname,
+    d.status,
+    d.project,
+    d.model,
+    d.age,
+    d.cpu,
+    d.ram,
+    d.disk,
+    d.switch,
+    d.monitor
+  ].map(val => `"${val}"`).join(',')); // Bọc dấu ngoặc kép để chống lỗi dấu phẩy trong văn bản
+
+  const csvContent = headers.join(',') + '\n' + rows.join('\n');
+  
+  // Thêm BOM (Byte Order Mark) để Excel mở ra đọc chuẩn Tiếng Việt có dấu
+  const bom = new Uint8Array([0xEF, 0xBB, 0xBF]);
+  const blob = new Blob([bom, csvContent], { type: 'text/csv;charset=utf-8;' });
+  
+  // Kích hoạt tải file
+  const link = document.createElement("a");
+  const url = URL.createObjectURL(blob);
+  link.setAttribute("href", url);
+  
+  // Tên file chứa thời gian tải
+  const dateStr = new Date().toISOString().slice(0,10).replace(/-/g,"");
+  link.setAttribute("download", `DS_Thiet_Bi_${dateStr}.csv`);
+  
+  link.style.visibility = 'hidden';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+
+
+function parseCSV(text) {
+  const rows = []; let cur = '', inQ = false, row = [];
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === '"') inQ = !inQ;
+    else if (c === ',' && !inQ) { row.push(cur.trim()); cur = ''; }
+    else if ((c === '\n' || c === '\r') && !inQ) {
+      if (cur || row.length) { row.push(cur.trim()); rows.push(row); } cur = ''; row = []; if (c === '\r' && text[i+1] === '\n') i++;
+    } else cur += c;
+  }
+  if (cur || row.length) { row.push(cur.trim()); rows.push(row); } return rows;
+}
+
+function processData(rows) {
+  let headerIdx = rows.findIndex(r => r.some(c => c && c.toString().toLowerCase().includes('host')) && r.some(c => c && c.toString().toLowerCase().includes('status')));
+  if (headerIdx === -1) throw new Error('Lỗi Cấu Trúc: Không tìm thấy dòng tiêu đề trong Sheet.');
+
+  const headers = rows[headerIdx]; const col = name => headers.findIndex(h => h === name);
+  const C = { no: col('No'), hostname: col('Hostname'), status: col('Status'), project: col('Project'), model: col('Model'), age: col('Age'), cpu: col('CPU'), ram: col('RAM'), disk: col('HDD/SSD'), monitor1: col('Monitor 1'), switchCol: col('Switch') };
+  const data = rows.slice(headerIdx + 1).filter(r => { const no = r[C.no]; return no && /^\d+$/.test(no.trim()); });
+
+  window.allDevices = data.map(r => ({
+    hostname: r[C.hostname] || '-', model: r[C.model] || '-', project: (r[C.project] || '').trim(),
+    cpu: r[C.cpu] || '-', ram: r[C.ram] || '-', disk: r[C.disk] || '-', age: r[C.age] || 0,
+    status: (r[C.status] || '').trim(), switch: r[C.switchCol] || '-', monitor: r[C.monitor1] || '-'
+  }));
+
+  const statusCount = {}, modelStatus = {}, projCount = {}, cpuCount = {}, ramCount = {}, diskCount = {}, ageBuckets = {}, modelAgeSum = {}, modelAgeN = {}, monCount = {}, hddModel = {}, switchCount = {};
+  let ageNew=0, ageMid=0, ageOld=0;
+
+  data.forEach(r => {
+    const s = (r[C.status]||'').trim(); if (!s || s === '-' || s === 'x') return; statusCount[s] = (statusCount[s]||0) + 1;
+    const m = (r[C.model]||'').trim();
+    if (m && m !== '-' && m !== '0') {
+      if (!modelStatus[m]) modelStatus[m] = { active:0, pending:0, broken:0, nd:0 };
+      if (s === 'Active') modelStatus[m].active++; else if (s === 'Pending') modelStatus[m].pending++; else if (s === 'Broken') modelStatus[m].broken++; else if (s === 'NoDomain') modelStatus[m].nd++;
+      const a = parseInt(r[C.age]); if (!isNaN(a) && a <= 20) { modelAgeSum[m] = (modelAgeSum[m]||0) + a; modelAgeN[m] = (modelAgeN[m]||0) + 1; }
+      const d = (r[C.disk]||'').trim(); if (d && d !== '-') { if (!hddModel[m]) hddModel[m] = { HDD:0, SSD:0, 'SSD&HDD':0 }; if (hddModel[m][d] !== undefined) hddModel[m][d]++; }
+    }
+    const p = (r[C.project]||'').trim(); if (p && p !== '-') projCount[p] = (projCount[p]||0) + 1;
+    const cpu = (r[C.cpu]||'').trim(); if (cpu && cpu !== '-') cpuCount[cpu] = (cpuCount[cpu]||0) + 1;
+    const ram = (r[C.ram]||'').trim(); if (ram && ram !== '-') ramCount[ram] = (ramCount[ram]||0) + 1;
+    const disk = (r[C.disk]||'').trim(); if (disk && disk !== '-') diskCount[disk] = (diskCount[disk]||0) + 1;
+    const a = parseInt(r[C.age]); if (!isNaN(a) && a <= 20) { ageBuckets[a] = (ageBuckets[a]||0) + 1; if (a <= 4) ageNew++; else if (a <= 9) ageMid++; else ageOld++; }
+    const mon = (r[C.monitor1]||'').trim(); if (mon && mon !== '-' && mon !== 'NO') monCount[mon] = (monCount[mon]||0) + 1;
+    const sw = (r[C.switchCol]||'').trim(); if (sw && sw !== '-' && sw.startsWith('172.')) switchCount[sw] = (switchCount[sw]||0) + 1;
+  });
+
+  return { statusCount, modelStatus, projCount, cpuCount, ramCount, diskCount, ageBuckets, ageNew, ageMid, ageOld, modelAgeSum, modelAgeN, monCount, hddModel, switchCount };
+}
+
+function renderDashboard(d) {
+  const total = Object.values(d.statusCount).reduce((a,b)=>a+b,0);
+  document.getElementById('k-total').textContent = total; document.getElementById('k-active').textContent = d.statusCount['Active']||0; document.getElementById('k-active-pct').textContent = Math.round((d.statusCount['Active']||0)/total*100) + '% tổng số';
+  document.getElementById('k-pending').textContent = d.statusCount['Pending']||0; document.getElementById('k-nodomain').textContent = d.statusCount['NoDomain']||0; document.getElementById('k-broken').textContent = d.statusCount['Broken']||0;
+
+  const sortedModels = Object.entries(d.modelStatus).map(([k,v]) => [k, v.active, v.pending, v.broken + v.nd, v.active+v.pending+v.broken+v.nd]).filter(r => r[4] > 0).sort((a,b) => b[4]-a[4]).slice(0,9);
+  makeHBars('model-bars', sortedModels, sortedModels[0]?.[4] || 1, null, '', 'Model');
+
+  const sortedProj = Object.entries(d.projCount).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  makeBarChart('proj-chart', sortedProj.map(x => x[0]), [{ data: sortedProj.map(x => x[1]), backgroundColor: COLORS.blue, borderRadius: 4 }], null, 'Project');
+
+  const cpuL = Object.keys(d.cpuCount), cpuD = Object.values(d.cpuCount), cpuC = [COLORS.blue, COLORS.green, COLORS.amber, COLORS.purple]; makeDonut('cpu-chart', cpuL, cpuD, cpuC, 'CPU'); makeLegend('cpu-legend', cpuL, cpuD, cpuC);
+  const ramL = Object.keys(d.ramCount), ramD = Object.values(d.ramCount), ramC = [COLORS.blue, COLORS.green, COLORS.teal, COLORS.purple]; makeDonut('ram-chart', ramL, ramD, ramC, 'RAM'); makeLegend('ram-legend', ramL, ramD, ramC);
+  const diskL = Object.keys(d.diskCount), diskD = Object.values(d.diskCount), diskC = [COLORS.green, COLORS.amber, COLORS.blue]; makeDonut('disk-chart', diskL, diskD, diskC, 'Disk'); makeLegend('disk-legend', diskL, diskD, diskC);
+
+  const ageKeys = Object.keys(d.ageBuckets).map(Number).sort((a,b)=>a-b);
+  makeBarChart('age-chart', ageKeys.map(k=>k+'yr'), [{ data: ageKeys.map(k => d.ageBuckets[k]), backgroundColor: ageKeys.map(k => k<=4 ? COLORS.green : k<=9 ? COLORS.amber : COLORS.red), borderRadius: 4 }], { scales: { x:{grid:{display:false},ticks:{color:tc,font:{size:9}}}, y:{grid:{color:gc},ticks:{color:tc,font:{size:10}}} } }, 'Age');
+  document.getElementById('age-new').textContent = d.ageNew; document.getElementById('age-mid').textContent = d.ageMid; document.getElementById('age-old').textContent = d.ageOld;
+
+  const modelAges = Object.entries(d.modelAgeSum).map(([m,s]) => [m, Math.round(s/d.modelAgeN[m]*10)/10]).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  document.getElementById('age-model-bars').innerHTML = modelAges.map(([name,age]) => {
+    const w = Math.round(age/(modelAges[0]?.[1] || 1)*100), col = age>=10 ? COLORS.red : age>=5 ? COLORS.amber : COLORS.green;
+    return `<div class="hbar clickable" onclick="showDetails('Model', '${name.replace(/'/g,"\\'")}')"><span class="hbar-lbl wide" title="${name}">${name.replace('Dell OptiPlex ','Dell ').replace('HP EliteDesk ','HP ').replace('HP Compaq Elite ','HP ')}</span><div class="hbar-track"><div class="hbar-fill" style="width:${w}%;background:${col}"></div></div><span class="hbar-n" style="color:${col}">${age}y</span></div>`;
+  }).join('');
+
+  const hddModels = Object.entries(d.hddModel).filter(([k]) => k !== '-').sort((a,b)=> (b[1].HDD+b[1].SSD+b[1]['SSD&HDD']) - (a[1].HDD+a[1].SSD+a[1]['SSD&HDD']) ).slice(0,8);
+  makeBarChart('hdd-model-chart', hddModels.map(([k]) => k.replace('Dell OptiPlex ','OptiPlex ').replace('HP EliteDesk 800 G1 SFF','HP 800')), [ { label:'HDD', data: hddModels.map(([,v])=>v.HDD), backgroundColor: COLORS.amber, borderRadius:2 }, { label:'SSD', data: hddModels.map(([,v])=>v.SSD), backgroundColor: COLORS.green, borderRadius:2 }, { label:'SSD+HDD', data: hddModels.map(([,v])=>v['SSD&HDD']), backgroundColor: COLORS.blue, borderRadius:2 } ], { indexAxis:'y', scales:{ x:{stacked:true,grid:{color:gc},ticks:{color:tc,font:{size:9}}}, y:{stacked:true,grid:{display:false},ticks:{color:tc,font:{size:9},autoSkip:false}} } }, 'Model');
+
+  const monL = Object.keys(d.monCount), monD = Object.values(d.monCount), monC = PIE_PALETTE.slice(0, monL.length); makeDonut('mon-chart', monL, monD, monC, 'Monitor'); document.getElementById('mon-legend').innerHTML = monL.map((l,i)=>`<div class="legend-item"><span class="legend-dot" style="background:${monC[i]}"></span>${l} <span style="font-family:var(--mono);color:var(--text)">${monD[i]}</span></div>`).join('');
+  const swSorted = Object.entries(d.switchCount).sort((a,b)=>b[1]-a[1]); document.getElementById('switch-bars').innerHTML = swSorted.map(([ip,n]) => `<div class="hbar clickable" onclick="showDetails('Switch', '${ip}')"><span class="hbar-lbl" style="width:100px;font-family:var(--mono);font-size:10px">${ip}</span><div class="hbar-track"><div class="hbar-fill" style="width:${Math.round(n/(swSorted[0]?.[1] || 1)*100)}%;background:var(--purple)"></div></div><span class="hbar-n">${n}</span></div>`).join('');
+
+  document.getElementById('last-updated').innerHTML = `<span id="status-dot"></span>Đã đồng bộ lúc ${new Date().toLocaleTimeString('vi-VN')}`;
+}
+
+async function fetchData(hideLoading = false) {
+  if (!hideLoading) { document.getElementById('loading').style.display = 'flex'; document.getElementById('dashboard').style.display = 'none'; }
+  try {
+    const noCacheUrl = CSV_URL + '&t=' + new Date().getTime(); let text = null;
+    try { const res1 = await fetch(noCacheUrl); if (res1.ok) text = await res1.text(); } catch (e) {}
+    if (!text) { try { const res2 = await fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent(noCacheUrl)); if (res2.ok) text = await res2.text(); } catch (e) {} }
+    if (!text) { try { const res3 = await fetch('https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(noCacheUrl)); if (res3.ok) text = await res3.text(); } catch (e) {} }
+
+    if (!text) throw new Error('Không thể tải dữ liệu.');
+    renderDashboard(processData(parseCSV(text)));
+    document.getElementById('loading').style.display = 'none'; document.getElementById('dashboard').style.display = 'block';
+  } catch (e) {
+    if (!hideLoading) document.getElementById('loading').innerHTML = `<div style="color:var(--red); text-align:center;">Lỗi: ${e.message}</div><button class="btn" onclick="fetchData(false)" style="margin-top:10px">Thử lại</button>`;
+  }
+}
+
+function toggleAutoRefresh() { const isChecked = document.getElementById('auto-refresh-toggle').checked; if (isChecked) autoRefreshInterval = setInterval(() => { fetchData(true); }, 300000); else if (autoRefreshInterval) clearInterval(autoRefreshInterval); }
+document.addEventListener('DOMContentLoaded', () => { fetchData(false); requestWakeLock(); });
+</script>
+</body>
+</html>
